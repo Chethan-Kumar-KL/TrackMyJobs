@@ -1,36 +1,31 @@
-const applications = require("../data/applications");
+const prisma = require('../config/prismaClient');
+const AppError = require("../utils/AppError");
 
-
-const getApplications = (req,res) => {
+const getApplications = async (req,res) => {
 
     const status = req.query.status;
-
-    let filteredapplications = applications;
-
-    if(status){
-        filteredapplications = applications.filter(app => app.status === status);
-
-        
-    }
-
-
+    const applications = await prisma.application.findMany({
+        where: status ? {status:status}: {}
+    });
     res.json({
         message: "Required applications are fetched",
-        count: filteredapplications.length,
-        data: filteredapplications    
+        count: applications.length,
+        data: applications  
     });
 };
 
-const getApplicationById = (req,res) => {
+const getApplicationById = async (req,res) => {
     
     const id = Number(req.params.id);
 
-    const application = applications.find(app=> app.id === id);
+    const application = await prisma.application.findUnique({
+        where: {
+            id: id
+        }
+    });
 
     if(!application){
-        return res.status(404).json({
-            message: "Application not found"
-        });
+        throw new AppError("Application not found",404);
     }
     
     res.json({
@@ -39,15 +34,15 @@ const getApplicationById = (req,res) => {
     });
 };
 
-const createApplicaitons = (req,res) => {
-    const newApplication = {
-        id: Date.now(),
-        company: req.body.company,
-        position: req.body.position,
-        status: req.body.status
-    };
+const createApplications = async (req,res) => {
 
-    applications.push(newApplication);
+    const newApplication = await prisma.application.create({
+        data: {
+            company: req.body.company,
+            position: req.body.position,
+            status: req.body.status
+        }
+    });
 
     res.status(201).json({
         message: " Applications created successfully ",
@@ -56,65 +51,84 @@ const createApplicaitons = (req,res) => {
 };
 
 
-const putApplication = (req,res) =>{
+const putApplication = async (req,res) =>{
     const id = Number(req.params.id);
 
-    const index = applications.findIndex(app => app.id === id);
+    try{
+    const updatedApplication = await prisma.application.update({
+        where:{
+            id: id
+        },
 
-    if(index === -1){
-        return res.status(404).json({
-            message: " Application not found"
-        });
-    }
-
-    applications[index] = {
-        id: id,
-        company: req.body.company,
-        position: req.body.position,
-        status: req.body.status
-    };
+        data:{
+            company: req.body.company,
+            position: req.body.position,
+            status: req.body.status
+        }
+    });
 
     res.json({
         message: "Application found",
-        data: applications[index]
+        data: updatedApplication
     });
-};
+    
+    } catch (error){
+        if(error.code === 'P2025'){
+            throw new AppError("Application not found",404);
+        }
+        throw error;
+    }
+    
+}
 
-const patchApplication = (req,res) =>{
+const patchApplication = async (req,res) =>{
     const id = Number(req.params.id);
 
-        const application = applications.find(app => app.id === id);
+    try{
+    const updatedApplication = await prisma.application.update({
+        where:{
+            id:id
+        },
 
-        if(!application){
-            return res.status(404).json({
-                message: " Application not found"
-            });
+        data: req.body
+    });
+
+    res.json({
+        message:"Application field updated successfully",
+        data: updatedApplication
+    });
+    } catch (error){
+        if(error.code === "P2025"){
+            throw new AppError("Application not found",404);
         }
+        throw error;
+    }
 
-        Object.assign(application,req.body);
+    
 
-        res.json({
-            message: "Application is updated successfully ",
-            data: application
-        });
 };
 
-const deleteApplication = (req,res) =>{
+const deleteApplication = async (req,res) =>{
     const id = Number(req.params.id);
 
-        const index = applications.findIndex(app => app.id === id);
-
-        if(index === -1){
-            return res.status(404).json({
-                message: "Application not found"
-            });
+    try{
+    await prisma.application.delete({
+        where:{
+            id:id
         }
-
-        applications.splice(index,1);
+    });
 
         res.json({
             message: "Application deleted successfully"
         });
+    
+    } catch (error){
+        if(error.code === "P2025"){
+            throw new AppError("Application not found",404);
+        }
+
+        throw error;
+    }
 };
 
 
@@ -122,7 +136,7 @@ const deleteApplication = (req,res) =>{
 module.exports = {
     getApplications,
     getApplicationById,
-    createApplicaitons,
+    createApplications,
     putApplication,
     patchApplication,
     deleteApplication
