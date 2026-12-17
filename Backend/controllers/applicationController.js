@@ -1,18 +1,62 @@
 const prisma = require('../config/prismaClient');
 const AppError = require("../utils/AppError");
 
-const getApplications = async (req,res) => {
+
+const getApplications = async (req, res) => {
 
     const status = req.query.status;
-    const applications = await prisma.application.findMany({
-        where: status ? {status:status}: {}
-    });
+
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 10;
+
+    const sortBy = req.query.sortBy || "createdAt";
+    const order = req.query.order || "desc";
+
+    const allowedSortFields = [
+        "createdAt",
+        "updatedAt",
+        "appliedDate",
+        "company",
+        "position",
+        "status"
+    ];
+
+    if (!allowedSortFields.includes(sortBy)) {
+        throw new AppError("Invalid sorting field", 400);
+    }
+
+    if (!["asc", "desc"].includes(order)) {
+        throw new AppError("Invalid sorting order", 400);
+    }
+
+    const skip = (page - 1) * limit;
+
+    const [applications, totalApplications] = await prisma.$transaction([
+    prisma.application.findMany({
+        where: status ? { status } : {},
+        skip,
+        take: limit,
+        orderBy: {
+            [sortBy]: order
+            }
+    }),
+
+    prisma.application.count({
+        where: status ? { status } : {}
+    })
+    ]);
+
     res.json({
         message: "Required applications are fetched",
+        page: page,
+        limit: limit,
         count: applications.length,
-        data: applications  
+        data: applications,
+        totalApplications,
+        totalPages: Math.ceil(totalApplications / limit)
     });
 };
+
 
 const getApplicationById = async (req,res) => {
     
