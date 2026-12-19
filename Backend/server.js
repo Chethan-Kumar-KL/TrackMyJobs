@@ -8,7 +8,10 @@ app.use(express.json());
 const logger = require('./middleware/logger');
 const applicationRoutes = require("./routes/applicationRoutes");
 const errorHandler = require("./middleware/errorHandler");
+const notFound = require("./middleware/notFound");
+const authRoutes = require('./routes/authRoutes');
 
+app.use('/api/auth', authRoutes);
 app.use(logger);
 
 app.get("/api/health",(req,res) => {
@@ -37,7 +40,7 @@ app.get("/api/about",(req,res) => {
 });
 
 app.use('/api/applications',applicationRoutes);
-
+app.use(notFound);
 app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 
