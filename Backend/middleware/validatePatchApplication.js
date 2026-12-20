@@ -1,51 +1,75 @@
-
-const validatePatchApplication = (req,res,next) => {
+const validatePatchApplication = (req, res, next) => {
 
     if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
-    return res.status(400).json({
-        message: "Invalid request body"
-    });
+        return res.status(400).json({
+            message: "Invalid request body"
+        });
     }
 
     const userField = Object.keys(req.body);
-    const allowedFields = ["company","position","status"];
-    const allowedStatuses = ["Applied","Interview","Rejected"];
-    const hasInvalidField = userField.some((field) => !allowedFields.includes(field));
 
+    const allowedFields = [
+        "company",
+        "position",
+        "status",
+        "interviewDate"
+    ];
 
-    if(userField.length === 0){
-    return res.status(400).json({
-        message: "At least one field is required"
-    });
+    const allowedStatuses = ["Applied", "Interview", "Rejected"];
+
+    const hasInvalidField = userField.some(
+        (field) => !allowedFields.includes(field)
+    );
+
+    if (userField.length === 0) {
+        return res.status(400).json({
+            message: "At least one field is required"
+        });
     }
 
-    if(hasInvalidField){
+    if (hasInvalidField) {
         return res.status(400).json({
             message: "Invalid Field"
         });
     }
 
-    const hasInvalidEntry = userField.some((field)=>{
+    const hasInvalidEntry = userField.some((field) => {
 
-        if(field === "company" || field === "position"){
-            if (typeof req.body[field] !== "string" || !req.body[field].trim()) {
-                return true;
-            }
+        if (field === "company" || field === "position") {
+
+            return (
+                typeof req.body[field] !== "string" ||
+                !req.body[field].trim()
+            );
+
+        } else if (field === "status") {
+
+            return !allowedStatuses.includes(req.body[field]);
+
+        } else if (field === "interviewDate") {
+
+            const value = req.body[field];
+
+            return (
+                value !== null &&
+                (
+                    typeof value !== "string" ||
+                    value.trim() === "" ||
+                    Number.isNaN(Date.parse(value))
+                )
+            );
+
         }
-        else{
-            
-            if(!allowedStatuses.includes(req.body[field])){
-                return true;
-            }
-        }
-   
+
+        return false;
+
     });
 
-    if(hasInvalidEntry){
-            return res.status(400).json({
-                    message: "Invalid Entry"
-                });
-            }
+    if (hasInvalidEntry) {
+        return res.status(400).json({
+            message: "Invalid Entry"
+        });
+    }
 
     next();
 };

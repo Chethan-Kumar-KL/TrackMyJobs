@@ -8,20 +8,30 @@ const  {
     createApplications,
     putApplication,
     patchApplication,
-    deleteApplication
+    deleteApplication,
+    getApplicationStats,
+    getDailyAnalytics,
+    getUpcomingInterviews
 } = require('../controllers/applicationController');
 const protect = require('../middleware/authMiddleware');
 const validateApplication = require("../middleware/validateApplication");
 const validatePatchApplication = require("../middleware/validatePatchApplication");
 
 router.use(protect);
+
 router.get('/',getApplications);
+
+router.get('/stats', getApplicationStats);
+
+router.get('/analytics/daily', getDailyAnalytics);
+
+router.get('/interviews/upcoming', getUpcomingInterviews);
 
 router.get("/:id",getApplicationById);
 
 router.post('/',validateApplication,createApplications);
 
-router.put('/:id',putApplication);
+router.put('/:id',validateApplication,putApplication);
 
 router.patch('/:id',validatePatchApplication,patchApplication);
 
